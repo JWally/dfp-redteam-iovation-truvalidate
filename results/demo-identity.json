@@ -1,0 +1,16 @@
+{
+  "target": "https://demo.iovation.com/login",
+  "forge": "0c9e8acb-8d86-487b-a6fc-46ca50608421",
+  "posts": [
+    {
+      "ts": 1796175445963,
+      "url": "https://app.trustev.com/api/v2.0/device",
+      "body": "{\"SessionId\":\"01a23466-3f96-7da1-b36e-d3b7512a92c0\",\"DeviceId\":\"01a23466-3f96-7da1-b36e-d3b7512a92c0\",\"c5d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"c6d1c702-f8bb-e311-be87-089e010f73f9\":\"Linux x86_64\",\"c7d1c702-f8bb-e311-be87-089e010f73f9\":\"Mozilla\",\"c8d1c702-f8bb-e311-be87-089e010f73f9\":\"5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\",\"c9d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"cbd1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"ccd1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"cdd1c702-f8bb-e311-be87-089e010f73f9\":\"Gecko\",\"ced1c702-f8bb-e311-be87-089e010f73f9\":\"20030107\",\"cfd1c702-f8bb-e311-be87-089e010f73f9\":\"Google Inc.\",\"d0d1c702-f8bb-e311-be87-089e010f73f9\":\"\",\"d1d1c702-f8bb-e311-be87-089e010f73f9\":\"en-US\",\"d2d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"d3d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"d4d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"d5d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"d6d1c702-f8bb-e311-be87-089e010f73f9\":\"undefined\",\"d7d1c702-f8bb-e311-be87-089e010f73f9\":false,\"d8d1c702-f8bb-e311-be87-089e010f73f9\":true,\"d8406055-0ab1-e311-beb3-089e010f7621\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36\",\"b886f45f-0ab1-e311-beb3-089e010f7621\":\"Netscape\",\"c5f0baba-92b6-e311-beb6-089e010f7621\":\"[]\",\"0e96e122-00bc-e311-be87-089e010f73f9\":1440,\"0f96e122-00bc-e311-be87-089e010f73f9\":900,\"1096e122-00bc-e311-be87-089e010f73f9\":1440,\"1196e122-00bc-e311-be87-089e010f73f9\":900,\"1296e122-00bc-e311-be87-089e010f73f9\":24,\"1396e122-00bc-e311-be87-089e010f73f9\":24,\"1496e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1596e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1696e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1796e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1996e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1a96e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1b96e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1c96e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1d96e122-00bc-e311-be87-089e010f73f9\":\"undefined\",\"1e96e122-00bc-e311-be87-089e010f73f9\":1,\"1f96e122-00bc-e311-be87-089e010f73f9\":1440,\"2096e122-00bc-e311-be87-089e010f73f9\":900,\"2196e122-00bc-e311-be87-089e010f73f9\":1440,\"2296e122-00bc-e311-be87-089e010f73f9\":900,\"2396e122-00bc-e311-be87-089e010f73f9\":0,\"2496e122-00bc-e311-be87-089e010f73f9\":0,\"2596e122-00bc-e311-be87-089e010f73f9\":0,\"2696e122-00bc-e311-be87-089e010f73f9\":0,\"2796e122-00bc-e311-be87-089e010f73f9\":1440,\"2896e122-00bc-e311-be87-089e010f73f9\":900}"
+    },
+    {
+      "ts": 1796175445967,
+      "url": "https://app.trustev.com/api/v2.0/device",
+      "body": "{\"EvercookieId\":\"01a23466-3f96-7da1-b36e-d3b7512a92c0\",\"EvercookieSource\":\"init\",\"SessionId\":\"01a23466-3f96-7da1-b36e-d3b7512a92c0\",\"DeviceId\":\"01a23466-3f96-7da1-b36e-d3b7512a92c0\",\"PublicKey\":\"8a150c2fa9ad45bcacc0fa4b4ebbff79\"}"
+    }
+  ]
+}

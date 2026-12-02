@@ -1,0 +1,8 @@
+{
+  "name": "dfp-redteam-iovation-truvalidate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TransUnion TruValidate (ex-iovation) web sensor: plaintext /api/v2.0/device signal bag, STUN/WebRTC probing, server-issued identity (not client-mintable), sealed snare blob — demo.iovation.com + live mpsnare infra (2026-12-01)",
+  "scripts": {},
+  "dependencies": { "playwright": "^1.64.0" }
+}
