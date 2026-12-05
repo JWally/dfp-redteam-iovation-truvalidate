@@ -192,3 +192,4 @@ Requires `node` + `playwright` (Chromium).
 **Deployment notes.** The demo (`demo.iovation.com`) is the cleanest controlled target; the same wdp.js snare (`mpsnare.iesnare.com/5.0.0/wdp.js`) loads on classmates.com (beacon target not captured on that property — the demo's Trustev API is the observable path). TransUnion runs it on its own site. The evercookie (`EvercookieId`) + `tsid` cookie pair is the persistence mechanism worth probing for replay across sessions — server-anchored per session, but the evercookie may allow a returning-device correlation.
 
 Completes the bureau trio: Equifax=Kount ✅ · Amex=InAuth ✅ · **TransUnion=iovation/TruValidate ✅**.
+- **Deep static RE companion (2026-12-05):** [`DEEP_STATIC_RE_2026_12_05.md`](DEEP_STATIC_RE_2026_12_05.md)

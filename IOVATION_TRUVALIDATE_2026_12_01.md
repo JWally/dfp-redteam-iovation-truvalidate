@@ -111,3 +111,7 @@ node scripts/iovation-identity.mjs                                     # forge i
 
 Requires `node` + `playwright` (Chromium). Artifacts: `results/demo-sweep.json`,
 `results/demo-identity.json`, `results/wdp-snare-5.2.2.js`.
+
+---
+
+> **2026-12-05 Deep Static RE Addendum:** Follow-up full-bundle static unpacking and re-validation findings are documented in [DEEP_STATIC_RE_2026_12_05.md](DEEP_STATIC_RE_2026_12_05.md) and integrated into [README.md](README.md).
