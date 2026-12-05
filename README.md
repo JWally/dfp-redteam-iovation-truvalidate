@@ -1,13 +1,13 @@
 # iovation / TruValidate (TransUnion) — web sensor red-team
 
-The TruValidate (ex-iovation) web stack splits cleanly in two: a **plaintext JSON control plane** at `app.trustev.com/api/v2.0/device` that hands you every signal in the clear, and a **sealed ~2 KB btoa'd "snare" blob** from `mpsnare.iesnare.com` that carries the actual device print. The sharpest surprise is the identity model — forge the `tsid-<tenantKey>` cookie and the server just **reissues its own session UUID**, so unlike Accertify or CHEQ you cannot launder a forged identity into a trusted one.
+The TruValidate (ex-iovation) web stack splits cleanly in two: a **plaintext JSON control plane** at `app.trustev.com/api/v2.0/device` that hands you every signal in the clear, and a **~2 KB btoa'd "snare" blob** from `mpsnare.iesnare.com` that carries the actual device print. The sharpest surprise is the identity model — forge the `tsid-<tenantKey>` cookie and the server just **reissues its own session UUID**, so unlike Accertify or CHEQ you cannot launder a forged identity into a trusted one. The second surprise: that "opaque" snare blob isn't opaque at all once you decode the artifact — it's a fully legible sensor engine with named tags, a three-layer anti-automation trap, and a behavioral-biometrics suite that the JSON leg never hints at.
 
 ## At a Glance
 
 | | |
 |---|---|
-| **Read** | 🟢 `/api/v2.0/device` is plaintext JSON, UUID-keyed, fully readable |
-| **Tamper** | 🟡 Signals editable client-side; identity forgery **does not stick** |
+| **Read** | 🟢 `/api/v2.0/device` is plaintext JSON, UUID-keyed, fully readable; snare source decodes to named tags |
+| **Tamper** | 🟡 JSON signals editable client-side; snare has `isTrusted` + cross-realm anti-hook; identity forgery **does not stick** |
 | **Mint** | 🔴 Server-issued session UUID reissued on forgery — not client-mintable |
 | **Verdict** | ⚪ Merchant decision unobserved — no checkout flow completed |
 | **Proof Model** | Server-issued session UUID (`DeviceId` = `SessionId` = `EvercookieId`) via `tsid-<tenantKey>` cookie, mirrored to evercookie; server reissues on forgery |
@@ -33,16 +33,16 @@ cdn.trustev.com/trustevIFrame.html + trustevIFrame.js
 
 Cookies: `tsid-<tenantKey>` (Secure, SameSite=None — the session/device UUID) and `jsConfig-<tenantKey>` (server config JSON). Persistence rides on an evercookie (`EvercookieId` in the payload, `EvercookieSource: "init"`), mirrored across storage backends `ie`/`ff`/`sf`/`c`.
 
-**What the backend exposes vs. withholds.** The `/device` POST is the readable half — a flat bag of fixed-UUID keys mapping to plaintext attribute values. The paired `GET /api/v2.0/Session/<id>/detail` echoes the server-side record back, making the JSON leg an oracle for what the server actually persists (`DeviceId`, `SessionId`, `EvercookieId`, session timestamps). What it withholds is the interesting part: the durable device print lives inside the snare blob, and the reputation/history graph behind it needs a merchant's TruValidate API credentials to query.
+**What the backend exposes vs. withholds.** The `/device` POST is the readable half — a flat bag of fixed-UUID keys mapping to plaintext attribute values. The paired `GET /api/v2.0/Session/<id>/detail` echoes the server-side record back, making the JSON leg an oracle for what the server actually persists (`DeviceId`, `SessionId`, `EvercookieId`, session timestamps). The durable device print lives inside the snare — but the snare's *wire* payload is b64 while its *sensor logic* is fully legible once decoded (see below). What genuinely stays server-side is the reputation/history graph, which needs a merchant's TruValidate API credentials to query.
 
 ## How We Took It Apart
 
 - **Sensor enumeration** — pulled `static_wdp.js`, `dyn_wdp.js`, and the `general5/wdp.js` snare; diffed against the same three files as served on classmates.com and transunion.com (identical infra, tenant-specific `tsid` cookie).
 - **JSON oracle** — `POST app.trustev.com/api/v2.0/device` returns UUID-keyed JSON the client can read; the paired `Session/<id>/detail` GET echoed the server-side record back, confirming which fields the server persists.
 - **Cookie identity trace** — captured `tsid-<tenant>` issuance, evercookie mirror writes (`ie`/`ff`/`sf`/`c`), and observed the server **reissue a fresh session UUID** when the cookie value was hand-edited.
-- **Snare blob** — captured the ~2 KB `btoa`'d snare payload; confirmed it is base64-over-binary (decode yields non-UTF-8 bytes), left **opaque** — it does not round-trip to readable JSON.
+- **Snare decode** — captured the ~2 KB `btoa`'d snare payload, then decoded and deobfuscated the artifact (`results/wdp-snare-5.2.2.js`). The wire is base64-over-binary, but the source is a **readable sensor engine** with named signal tags — `JLANGS`, `JCOX`, `ADWDRV`, `BATL`, `CHUA`, `RTCSDP`, `RTCH`, `PTYP`, `CLIP`, `PMDIMS`, `PDDIMS`, `ADWCTFERR`, `AXEL`, `AXINT`. The "opaque blob" framing was wrong for the artifact we hold.
 
-The chokepoint was the primitive sweep (`scripts/iovation-sweep.mjs`), which hooks `JSON.stringify`, `btoa`/`atob`, `unescape`/`encodeURIComponent`, `TextEncoder`, `Uint8Array`, `cookie`, and `XHR`/`fetch`. That single hook set caught both halves at once: the plaintext `/device` body and the btoa'd snare blob. What broke: the signal bag and the identity cookie. What stayed opaque: the snare blob's ciphertext and the server-side key that decrypts it.
+The chokepoint was the primitive sweep (`scripts/iovation-sweep.mjs`), which hooks `JSON.stringify`, `btoa`/`atob`, `unescape`/`encodeURIComponent`, `TextEncoder`, `Uint8Array`, `cookie`, and `XHR`/`fetch`. That single hook set caught both halves at once: the plaintext `/device` body and the btoa'd snare blob. What broke: the signal bag and the identity cookie. What stayed opaque: the server-side key that decrypts the snare's wire payload and the reputation graph behind it.
 
 ## Signals, Tells & Live Behavior
 
@@ -74,31 +74,44 @@ Key tells:
 
 - **Server-issued UUIDs collapse to one** — `DeviceId` = `SessionId` = `EvercookieId` (same `01a23464-…` on the demo). Not three independent ids; one server identity.
 - **JSON device record** (readable): tenant id, session timestamps, device/session UUIDs, evercookie presence.
-- **Snare blob** (opaque ~2 KB b64-over-binary): the durable device print — content not inverted.
+- **Snare engine** (readable source, b64 wire): the durable device print — named tags below.
 - **Evercookie redundancy** (`ie`/`ff`/`sf`/`c`) as a persistence/restore tell; reissued-on-forgery is itself the strongest signal.
-- **STUN/WebRTC probing** — the `atob` hook caught the snare decoding STUN server lists (`stun.l.google.com:19302`, `stun2.l.google.com`, `stun3.l.google.com`, `stun.stunprotocol.org:3478`), so network-layer probing runs alongside the JS signal bag.
+- **`serverTimings` in the beacon** — Server-Timing is collected as a side-channel, not just network noise.
+
+**Inside the snare — the parts the JSON leg never shows:**
+
+- **Three-layer anti-automation.** `ADWDRV` exfils `navigator.webdriver` (`N.webdriver!==null&&typeof N.webdriver!=="undefined"&&f.add("ADWDRV",N.webdriver.toString())`); every behavioral event is tagged `isTrusted` (`f.add(b,(d.isTrusted||"undefined").toString())`), so Playwright/CDP-dispatched events are flagged; and a **same-origin `MessageChannel` + `iframe` re-execution trap** (`new MessageChannel`, `URL.createObjectURL(new Blob(['<!DOCTYPE html>…<script>('+(qb.toString()+")…`), `postMessage({source:"wdp-msg-01"},…)`, `ADWCTFERR` on failure) re-runs probes in a fresh realm to defeat monkey-patching.
+- **Behavioral biometrics as a first-class subsystem.** `pointerType` → `PTYP`; `pressure`/`tangentialPressure` → `PMDIMS`/`PDDIMS` arrays; `touchstart`/`touchend` → `TOUCH`; `mousedown`/`mouseup` → `CLICK`; key → `KEY`; `clipboard` → `CLIP` with `(timestamp;isTrusted;count)` capped at 50; `devicemotion` → `AXEL`/`AXINT`.
+- **Hardware FP surface.** `getBattery` → `BATL` (headless tell); `OfflineAudioContext` audio FP under `io_au`; `WEBGL_debug_renderer_info` `UNMASKED_VENDOR_WEBGL`/`UNMASKED_RENDERER_WEBGL` as `Sc`/`Rc`; UA-CH `getHighEntropyValues("platform platformVersion architecture model fullVersionList bitness wow64")` with **`CHUA` removed on mismatch** — a self-consistency check, not just an echo.
+- **WebRTC is a real IP-leak channel.** `iceServers:[{}]`, `b=a.split("@")`, `P.decode(b[0])` (base64-decoded `user:pass@host` STUN/TURN creds), `createDataChannel("")`, `createOffer`, SDP truncated to 2 KB → `RTCSDP` + `RTCH`. Not just hostname enumeration.
+- **Storage-capability map** enumerates `serviceWorker` (`{…localStorage:"6",serviceWorker:"7",…}`) as a fingerprint dimension.
 
 ## Quirks & Novelties
 
 - **Server reissue on forgery** is the cleanest anti-tamper property in the atlas. A monkey-patched or hand-edited `tsid` simply yields a *new* server session — the operator cannot launder an old identity into a forged one. This is the opposite design class from Accertify (client `_cc`) and CHEQ (client `_cq_duid`), which accepted forged identities.
+- **The snare is a readable sensor engine, not a black box.** `wdp-snare-5.2.2.js` decodes to named tags — `ADWDRV`, `JLANGS`, `JCOX`, `BATL`, `CHUA`, `RTCSDP`, `PTYP`, `CLIP`, `PMDIMS` — so the "opaque blob" framing is retired: the wire is b64, the logic is legible.
+- **Cross-realm re-execution is the sharpest anti-hook trick in this stack.** The `wdp-msg-01` iframe realm re-runs probes outside the main world, so a page-level monkey-patch on `navigator`, `WebGL`, or `AudioContext` doesn't survive into the probe realm.
 - **Evercookie mirroring** across storage backends (`ie`/`ff`/`sf`/`c`) is an old-school but effective persistence trick — worth probing for replay across sessions even though the identity itself is server-anchored per session.
-- **Split architecture** — readable JSON control plane + opaque snare blob data plane — is a sensible way to keep the interesting print server-side while leaving the metadata leg debuggable.
+- **Split architecture** — readable JSON control plane + b64-wire snare data plane — keeps the interesting print server-side while leaving the metadata leg debuggable.
 - **The session-detail GET is an oracle** — `GET /api/v2.0/Session/<id>/detail` echoes the full server-side record, so you can read back exactly what the server persisted without guessing.
-- **Base64-over-binary, not base64-of-UTF-8** — the snare blob decodes to non-UTF-8 bytes, a deliberate tell that it's ciphertext rather than a JSON envelope.
+- **Base64-over-binary, not base64-of-UTF-8** — the snare wire payload decodes to non-UTF-8 bytes, a deliberate tell that it's ciphertext rather than a JSON envelope. The *source* artifact is a separate, fully-readable layer.
+- **Host-page noise, not vendor sensors.** `ns.adobe.com` (Flash-detect) and `static.cloudflareinsights.com` (Cloudflare beacon) appear in the domain set but belong to the host page — exclude from vendor claims.
 
 ## Strengths, Weaknesses & Builder Takeaway
 
 **Copy:**
 - Server-issued session identity that **reissues on forgery** — the standout idea in this stack.
+- Three-layer anti-automation: `navigator.webdriver` (`ADWDRV`) + `isTrusted` gating on every event + a same-origin `MessageChannel`/`iframe` re-execution trap (`wdp-msg-01`, `ADWCTFERR`).
+- Full behavioral biometrics + hardware FP: pointer `pressure`/`tangentialPressure` (`PMDIMS`/`PDDIMS`), `pointerType` (`PTYP`), clipboard (`CLIP`), `devicemotion` (`AXEL`/`AXINT`), `getBattery` (`BATL`), `OfflineAudioContext` (`io_au`), `WEBGL_debug_renderer_info`, and UA-CH high-entropy with `CHUA` self-consistency removal.
+- WebRTC as a real IP-leak channel: base64-decoded STUN/TURN credentials (`P.decode`), `createDataChannel("")`, `createOffer`, and **SDP exfil (`RTCSDP`, 2 KB cap)**.
 - Evercookie-style multi-store persistence for returning-device correlation.
-- Split readable-control / opaque-print architecture: keep the durable fingerprint server-side, expose only the metadata leg.
 
 **Avoid:**
-- Treating a client-visible JSON record as the security boundary — the metadata leaks easily; only the snare blob resists.
-- Assuming a base64 blob is opaque just because it isn't JSON — verify the decode alphabet before trusting it.
+- Treating a client-visible JSON record as the security boundary — the metadata leaks easily; only the snare resists.
+- Assuming a base64 blob is opaque just because it isn't JSON — decode the artifact before trusting the "black box" framing.
 - Trusting client-side fingerprint honesty without a binding check — nothing in the readable leg binds the snare content to truth; the server trusts what it decrypts.
 
-**Honest boundary.** Signals are readable and tamperable client-side, but a *fresh trusted identity* is not client-mintable on this stack. Not tested: cross-session device history / reputation lookup (needs a merchant's TruValidate API credentials), the sealed-blob ciphertext (server-side key), and tamper acceptance against a real merchant backend. Network layers (IP/ASN, TLS/JA3/JA4, HTTP/2) untouched, as always.
+**Honest boundary.** JSON signals are readable and tamperable client-side, but a *fresh trusted identity* is not client-mintable on this stack, and the snare's anti-hook design is materially stronger than the JSON leg implies. Not tested: cross-session device history / reputation lookup (needs a merchant's TruValidate API credentials), the server-side key that decrypts the snare wire payload, and tamper acceptance against a real merchant backend. Network layers (IP/ASN, TLS/JA3/JA4, HTTP/2) untouched, as always.
 
 ## Demo, Artifacts & Files
 
@@ -115,7 +128,7 @@ Requires `node` + `playwright` (Chromium).
 - `iovation-sweep.mjs <url> <tag>` — primitive sweep; captures `/device` JSON, snare btoa blobs, STUN atob decodes, cookies.
 - `iovation-identity.mjs` — forge `tsid`/evercookie id, observe server reissue.
 
-**Artifacts:** `results/demo-sweep.json`, `results/demo-identity.json`, `results/wdp-snare-5.2.2.js`.
+**Artifacts:** `results/demo-sweep.json`, `results/demo-identity.json`, `results/wdp-snare-5.2.2.js` (decoded sensor engine — named tags `ADWDRV`, `JLANGS`, `JCOX`, `BATL`, `CHUA`, `RTCSDP`, `PTYP`, `CLIP`, `PMDIMS`, `PDDIMS`, `ADWCTFERR`, `AXEL`, `AXINT`).
 
 **Writeups:**
 - `IOVATION_TRUVALIDATE_2026_12_01.md` — full chain, field map, proofs.
